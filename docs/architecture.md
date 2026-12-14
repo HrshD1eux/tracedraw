@@ -5,7 +5,11 @@ reviewed: nothing below `apps/` knows about egui, and `core` knows about
 nothing else in the workspace.
 
 ```text
-apps/tracedraw, apps/tracedraw-cli
+apps/tracedraw, apps/tracedraw-cli, apps/tracedraw-thumbnailer
+        |
+        +--> crates/vba, crates/vba-project
+        |
+        +--> crates/tracecut
         |
         v
 crates/io  ---------> crates/render
@@ -19,8 +23,10 @@ crates/cdr-format
 
 `core` and `cdr-format` depend on nothing in the workspace; `cdr` depends
 on `cdr-format` and `core`. `tracecut` (TraceCut's geometry for cutting
-plotters, nesting and measuring) depends on `core` and `serde` only; the
-app turns its results into commands.
+plotters, nesting and measuring) depends on `core` only; the app turns its
+results into commands. `vba` and `vba-project` are standalone crates
+(parsing `.gms`/module files and compiling VBA to JavaScript); the app
+wires them into `boa_engine`.
 
 ## core
 
@@ -43,9 +49,9 @@ The document model and everything that changes it.
 - `nodes.rs`: the node model used by the Shape tool (node types, handle
   moves, add, delete, break, close, line/curve conversion, reverse).
 - `shaping.rs`: boolean operations through `i_overlay`, offsets.
-- `effects.rs`: blend, contour, extrude, distort, brushes. These bake
-  their result today; live effects are a planned change to the model
-  (an `Effect` list on the shape, re-evaluated on render).
+- `effects.rs` and `live.rs`: `effects.rs` holds geometry helpers (blend,
+  contour, extrude, distort, brushes); `live.rs` stores and evaluates
+  non-destructive `Shape::effects` at render time.
 - `style.rs`: `Fill` (none, solid, gradient, pattern, texture), `Stroke`
   (width, caps, joins, dashes, arrowheads, nib), `Color`.
 - `color.rs`: RGB, CMYK and grayscale colours, conversions, hex.

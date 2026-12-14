@@ -14,10 +14,11 @@ a custom text widget on top of our own shaping, not a toolkit change.
 ## D2. Rendering: CPU first (tiny-skia), GPU later (wgpu)
 
 The scene model and the rasteriser are separate. tiny-skia gives exact,
-deterministic pixels on every platform, which the visual regression
-tests need. A wgpu path with the same `render_page` contract is planned
-for large documents; the trigger is the performance budget in
-`docs/acceptance.md` being missed at 5000 objects.
+deterministic pixels on every platform, which the visual checks need.
+Drop shadow blurring now has an optional wgpu compute shader path
+(`apps/tracedraw/src/gpu_fx.rs`, matching the CPU rounding), while full
+page rasterisation stays on tiny-skia until a wgpu page renderer is
+built.
 
 ## D3. Text: fontdb + rustybuzz + ttf-parser, own layout
 
@@ -97,27 +98,28 @@ not ship. Replacements:
 See `AGENTS.md`. The reason is undo, scripting (macros are command
 scripts, see D9), the CLI and tests all sharing one code path.
 
-## D8. Effects are baked today, live tomorrow
+## D8. Live effects on `Shape`
 
-Blend, contour, distort, extrude and envelope currently produce static
-geometry. The model will gain an `effects: Vec<Effect>` on `Shape`,
-evaluated at render time, with the source geometry kept. Baked results
-remain available as "Break Effect Apart". This is tracked in
-`docs/features.md` as "baked".
+Blend, contour, distort, extrude, bevel, envelope, perspective, symmetry
+and layer effects are stored as `Shape::effects: Vec<live::Effect>` and
+evaluated on render (`crates/core/src/live.rs`). Baked results remain
+available via Convert to Curves / Break Effect Apart.
 
-## D9. Macros: command scripts, not VBA
+## D9. Scripting and macros: JavaScript host, VBA compiled to JS
 
-A macro is a JSON list of commands with parameters, recorded from the
-Undo history and replayed through the engine. A small expression layer
-(selection, loop over selected objects) comes later. No VBA, no
-embedded interpreter in the first versions.
+The native macro and plugin runtime is JavaScript (`boa_engine`), with
+recorded macros and scripts driving the editor through `Command`s. To run
+existing macro projects (`.gms`, `.bas`, `.cls`, `.frm`) without
+embedding a separate VBA VM, `crates/vba-project` parses the project
+streams and `crates/vba` compiles VBA modules into JavaScript targeting
+the compatibility object model (`apps/tracedraw/src/scripting/vg.rs`).
 
 ## D10. User interface languages
 
-Twelve languages from day one of the i18n layer: English, Mandarin
-Chinese, Hindi, Spanish, French, Modern Standard Arabic, Bengali,
-Russian, Brazilian Portuguese, Indonesian, German, Japanese. Strings
-live in per-language TOML files; see `docs/i18n.md`.
+Started with twelve languages and expanded to 23 interface languages in
+`apps/tracedraw/lang/` (`apps/tracedraw/src/i18n.rs`). Strings live in
+per-language TOML files; see `docs/i18n.md`. On the browser build only
+English is embedded and the chosen language is fetched on demand.
 
 ## D11. Behaviour documentation precedes implementation of complex tools
 
